@@ -40,7 +40,7 @@ namespace P5ROverlay
                 d.Show();
                 Pump(1500);
                 if (!d.HasData) { d.DebugDemoData(); Pump(200); }
-                d.DebugSetup(3, true);
+                d.DebugSetup(OverlayForm.PAGE_CAL, true);
                 Application.Run(d);
                 return;
             }
@@ -89,6 +89,13 @@ namespace P5ROverlay
             if (args.Any(a => a.Equals("--navhold", StringComparison.OrdinalIgnoreCase)))
             {
                 RunNavHold(AppContext.BaseDirectory);
+                return;
+            }
+
+            // 日常页自检：模拟键盘上下 / 确认 / 返回，确认状态机走得通
+            if (args.Any(a => a.Equals("--daily", StringComparison.OrdinalIgnoreCase)))
+            {
+                RunDailyTest(AppContext.BaseDirectory);
                 return;
             }
 
@@ -191,7 +198,7 @@ namespace P5ROverlay
             f.Show();
             Pump(1200);
             if (!f.HasData) { f.DebugDemoData(); Pump(300); }
-            f.DebugSetup(3, true);
+            f.DebugSetup(OverlayForm.PAGE_CAL, true);
             Pump(500);
 
             void Step(string what, string key)
@@ -340,7 +347,7 @@ namespace P5ROverlay
             Pump(1500);
             if (!f.HasData) { f.DebugDemoData(); Pump(300); }
             f.DebugStopWorker();
-            f.DebugSetup(1, true);      // 停在好感页，弹层不用开
+            f.DebugSetup(OverlayForm.PAGE_COOP, true);      // 停在好感页，弹层不用开
 
             var sb = new System.Text.StringBuilder();
             const byte VK_NUMPAD8 = 0x68;
@@ -383,7 +390,7 @@ namespace P5ROverlay
             void Shot(string name) => f.ShotTo(Path.Combine(outDir, name + ".png"));
 
             // ---- 五维：光标 → 确认 → 弹层里按左应无反应
-            f.DebugSetup(0, true);
+            f.DebugSetup(OverlayForm.PAGE_STAT, true);
             Nav(1, 1);
             Shot("N1_五维_光标");
             Nav(4);
@@ -393,7 +400,7 @@ namespace P5ROverlay
             Nav(5);
 
             // ---- 好感：光标 → 能力表 → 右键切礼物页
-            f.DebugSetup(1, true);
+            f.DebugSetup(OverlayForm.PAGE_COOP, true);
             Nav(1, 1, 1);
             Shot("N4_好感_光标");
             Nav(4);
@@ -403,7 +410,7 @@ namespace P5ROverlay
             Nav(5);
 
             // ---- 关键：光标 → 能力表
-            f.DebugSetup(2, true);
+            f.DebugSetup(OverlayForm.PAGE_KEY, true);
             Nav(1, 1);
             Shot("N7_关键_光标");
             Nav(4);
@@ -419,7 +426,7 @@ namespace P5ROverlay
 
             // ---- 日历：按钮行 → 网格 → 日详情 → 选月浮层
             f.DebugStopWorker();
-            f.DebugSetup(3, true);
+            f.DebugSetup(OverlayForm.PAGE_CAL, true);
             f.DebugCalendar(0, 6, 21);
             f.DebugSetFollow(true);
             f.DebugSetStatus("内存实时 · 每 5s · " + DateTime.Now.ToString("HH:mm:ss"));
@@ -442,7 +449,7 @@ namespace P5ROverlay
             Shot("N13_日历_选月浮层");
             Nav(5);
 
-            f.DebugSetup(0, true);
+            f.DebugSetup(OverlayForm.PAGE_STAT, true);
             Pump(400);
             Shot("N14_收尾");
 
@@ -471,7 +478,7 @@ namespace P5ROverlay
             }
 
             // ---- 五维：知识 90 → 108（同一等级内扫条）
-            f.DebugSetup(0, true);
+            f.DebugSetup(OverlayForm.PAGE_STAT, true);
             Pump(900);                          // 等入场动画播完，画面静止再喂
             f.DebugStatGrow(0, 18);
             f.DebugFreezeStatGrow(0, 0.10f);
@@ -489,7 +496,7 @@ namespace P5ROverlay
             Frame("A5_五维_增长_另一行", 60);
 
             // ---- 好感：喜多川祐介 +6（同一 Rank 内涨好感）
-            f.DebugSetup(1, true);
+            f.DebugSetup(OverlayForm.PAGE_COOP, true);
             Pump(900);
             f.DebugCoopGrow(5, 6);
             f.DebugFreezeCoopGrow(5, 0.10f);
@@ -515,7 +522,7 @@ namespace P5ROverlay
             Frame("B6_好感_增长_最小宽度", 80);
             f.DebugClearGrow();
 
-            f.DebugSetup(0, true);
+            f.DebugSetup(OverlayForm.PAGE_STAT, true);
             f.Size = new System.Drawing.Size(432, 520);
             Pump(400);
             f.DebugStatGrow(2, 9);
@@ -523,6 +530,44 @@ namespace P5ROverlay
             Frame("A6_五维_增长_最小宽度", 80);
             f.DebugClearGrow();
             f.Close();
+        }
+
+        /// <summary>
+        /// 日常页自检：开出窗口，不碰真鼠标，用内部导航走一遍「列表 → 详情 → 返回」，
+        /// 顺便把每个分类的行数打出来，确认数据和状态机都对得上。
+        /// </summary>
+        private static void RunDailyTest(string dir)
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("=== 日常页自检 ===");
+            foreach (var t in DailyData.All)
+                sb.AppendLine($"  {t.Name,-6} {t.Lines.Length,4} 行  来源 {t.Source}");
+
+            var f = new OverlayForm();
+            f.Location = new System.Drawing.Point(40, 40);
+            f.Show();
+            Pump(600);
+            f.DebugSetup(OverlayForm.PAGE_DAILY, true);
+            Pump(300);
+
+            sb.AppendLine("初始  " + f.DebugDailyState());
+            f.DebugNav(1);                       // 下
+            f.DebugNav(1);                       // 下
+            sb.AppendLine("下两格 " + f.DebugDailyState());
+            f.DebugNav(4);                       // 确认
+            Pump(200);
+            sb.AppendLine("确认  " + f.DebugDailyState());
+            f.DebugNav(1);                       // 详情里下滚
+            Pump(100);
+            sb.AppendLine("滚动  " + f.DebugDailyState());
+            f.DebugNav(5);                       // 返回
+            Pump(200);
+            sb.AppendLine("返回  " + f.DebugDailyState());
+            f.Close();
+
+            string path = Path.Combine(dir, "dailytest.txt");
+            try { File.WriteAllText(path, sb.ToString(), new System.Text.UTF8Encoding(false)); } catch { }
+            Console.WriteLine(sb.ToString());
         }
 
         /// <summary>
@@ -576,7 +621,9 @@ namespace P5ROverlay
                 Pump(300);
             }
 
-            var pages = new[] { (0, "1_五维"), (1, "2_好感"), (2, "3_关键"), (4, "4_日志"), (5, "5_设置") };
+            var pages = new[] { (OverlayForm.PAGE_STAT, "1_五维"), (OverlayForm.PAGE_COOP, "2_好感"),
+                                (OverlayForm.PAGE_KEY, "3_关键"), (OverlayForm.PAGE_DAILY, "2p_日常"),
+                                (OverlayForm.PAGE_LOG, "4_日志"), (OverlayForm.PAGE_SET, "5_设置") };
             foreach (var (page, name) in pages)
             {
                 f.DebugSetup(page, true);
@@ -586,7 +633,7 @@ namespace P5ROverlay
             }
 
             // 好感页滚到底：已满级的金块 + 塔罗名 + 「已满级」状态都要经得起看
-            f.DebugSetup(1, true);
+            f.DebugSetup(OverlayForm.PAGE_COOP, true);
             f.DebugCoopPageScroll(9999);
             Pump(500);
             f.ShotTo(Path.Combine(outDir, "2k_好感_已满级.png"));
@@ -610,7 +657,7 @@ namespace P5ROverlay
             // 「卡」徽章：下一次怎么选都升不了级的角色，右下角红牌要看得清、又不压进度条
             f.DebugStopWorker();               // 停掉 5s 扫描，否则演示数据下一拍就被真存档刷掉
             f.DebugCardDemo();
-            f.DebugSetup(1, true);
+            f.DebugSetup(OverlayForm.PAGE_COOP, true);
             f.DebugCoopPageScroll(0);
             Pump(500);
             f.ShotTo(Path.Combine(outDir, "2n_好感_卡.png"));
@@ -627,7 +674,7 @@ namespace P5ROverlay
             Pump(300);
 
             // 日志超出一屏：自绘滚动条应出现在右侧，并且已经滚到底
-            f.DebugSetup(4, true);
+            f.DebugSetup(OverlayForm.PAGE_LOG, true);
             f.DebugFillLog(60);
             Pump(300);
             var ls = f.DebugLogScroll();
@@ -635,7 +682,7 @@ namespace P5ROverlay
             f.ShotTo(Path.Combine(outDir, "4b_日志_滚动.png"));
 
             // 设置页拉高：快捷键 + 小键盘导航两块要一起入镜，别被折叠在滚动条下面
-            f.DebugSetup(5, true);
+            f.DebugSetup(OverlayForm.PAGE_SET, true);
             f.Size = new System.Drawing.Size(600, 800);
             Pump(500);
             f.ShotTo(Path.Combine(outDir, "5b_设置_快捷键.png"));
@@ -656,10 +703,40 @@ namespace P5ROverlay
             Pump(400);
             f.ShotTo(Path.Combine(outDir, "5c_设置_最小宽度.png"));
 
+            // 日常页：点进「书籍」和「以物易物」看详情排版（长条目 + 灰字明细）
+            f.DebugSetup(OverlayForm.PAGE_DAILY, true);
+            f.DebugDailyOpen(0);
+            Pump(400);
+            f.ShotTo(Path.Combine(outDir, "2q_日常_书籍.png"));
+            f.DebugDailyOpen(3);
+            Pump(400);
+            f.ShotTo(Path.Combine(outDir, "2r_日常_以物易物.png"));
+            f.DebugDailyOpen(6);
+            Pump(300);
+            f.ShotTo(Path.Combine(outDir, "2u_日常_锻炼.png"));
+
+            // 长列表滚到底：确认 MaxScroll 跟着内容走、最后一条能完整看见
+            f.DebugDailyOpen(0);
+            Pump(200);
+            for (int i = 0; i < 90; i++) f.DebugNav(1);
+            Pump(300);
+            f.ShotTo(Path.Combine(outDir, "2t_日常_书籍_滚动到底.png"));
+            Console.WriteLine("[selftest] 日常 " + f.DebugDailyState());
+
+            f.DebugDailyOpen(-1);
+            Pump(200);
+
+            // 最小宽度：右侧「N 条」和箭头最容易压到分类名
+            f.Size = new System.Drawing.Size(432, 520);
+            Pump(400);
+            f.ShotTo(Path.Combine(outDir, "2s_日常_最小宽度.png"));
+            f.Size = new System.Drawing.Size(600, 660);
+            Pump(300);
+
             // 日历三种形态：月视图（格子自动换行）/ 日详情弹层 / 整页日视图
             // 先停掉数据线程和 10 秒心跳：否则真游戏的日期/状态行会把手喂的日期和文案冲掉
             f.DebugStopWorker();
-            f.DebugSetup(3, true);
+            f.DebugSetup(OverlayForm.PAGE_CAL, true);
             f.DebugCalendar(0, 6, 21);
             f.DebugSetFollow(true);            // DebugCalendar 会关掉跟随，截图要拍跟随态
             f.DebugSetStatus("内存实时 · 每 5s · " + DateTime.Now.ToString("HH:mm:ss"));
@@ -683,9 +760,17 @@ namespace P5ROverlay
             Pump(400);
             f.ShotTo(Path.Combine(outDir, "3e_日历_日视图_多条.png"));
 
+            // 周期事件：挑一个周日 + 每月含 2 的日子 + 以物易物兑换期内，三组都能看到东西
+            f.DebugCalendar(1, 10, 2);
+            Pump(400);
+            f.ShotTo(Path.Combine(outDir, "3j_日历_日视图_周期事件.png"));
+            f.DebugCalendar(2, 10, 2);
+            Pump(400);
+            f.ShotTo(Path.Combine(outDir, "3k_日历_日详情_周期事件.png"));
+
             // 手动翻走 + 游戏已经过日子：顶部要写清「已暂停跟随（游戏 6/21）」
             f.DebugStopWorker();               // 游戏在跑时也要拍出确定画面
-            f.DebugSetup(3, true);
+            f.DebugSetup(OverlayForm.PAGE_CAL, true);
             f.DebugCalendar(0, 6, 1);          // 先回到月视图
             f.DebugDateTick(81, 5);            // 游戏内 2016-06-21
             f.DebugCalendarPress("prev");      // 翻到 5 月 → 暂停跟随
@@ -741,48 +826,48 @@ namespace P5ROverlay
             f.ShotTo(Path.Combine(outDir, "2j_好感_恋爱标记_大宅一子.png"));
 
             // 关键页：滚到下半部分看分组切换
-            f.DebugSetup(2, true);
+            f.DebugSetup(OverlayForm.PAGE_KEY, true);
             f.DebugKeyScroll(520);
             f.Location = new System.Drawing.Point(40, 40);
             Pump(400);
             f.ShotTo(Path.Combine(outDir, "3a_关键_滚动.png"));
 
             // 关键页：滚到「交涉 · 金钱」整组，检查太阳的死线与武见妙的打折行
-            f.DebugSetup(2, true);
+            f.DebugSetup(OverlayForm.PAGE_KEY, true);
             f.DebugKeyScroll(760);
             f.Location = new System.Drawing.Point(40, 40);
             Pump(400);
             f.ShotTo(Path.Combine(outDir, "3a2_关键_交涉.png"));
 
             // 关键页：滚到底看「挑战 · 汉堡」组的五维徽章
-            f.DebugSetup(2, true);
+            f.DebugSetup(OverlayForm.PAGE_KEY, true);
             f.DebugKeyScroll(int.MaxValue);
             f.Location = new System.Drawing.Point(40, 40);
             Pump(400);
             f.ShotTo(Path.Combine(outDir, "3h_关键_汉堡.png"));
 
             // 关键页：最小宽度下标题 / 截止标签 / R 徽章会不会打架
-            f.DebugSetup(2, true);
+            f.DebugSetup(OverlayForm.PAGE_KEY, true);
             f.DebugKeyScroll(0);
             f.Size = new System.Drawing.Size(432, 520);
             Pump(500);
             f.ShotTo(Path.Combine(outDir, "3b_关键_最小宽度.png"));
 
             // 关键页：最小宽度 + 滚到底，看三枚五维徽章会不会吃掉描述
-            f.DebugSetup(2, true);
+            f.DebugSetup(OverlayForm.PAGE_KEY, true);
             f.Size = new System.Drawing.Size(432, 520);
             f.DebugKeyScroll(int.MaxValue);
             Pump(400);
             f.ShotTo(Path.Combine(outDir, "3i_关键_汉堡_最小宽度.png"));
 
             // 选日浮层：看月份文字有没有被 ‹ › 按钮压住
-            f.DebugSetup(3, true);
+            f.DebugSetup(OverlayForm.PAGE_CAL, true);
             f.DebugCalendar(3, 6, 21);
             f.Location = new System.Drawing.Point(40, 40);
             Pump(500);
             f.ShotTo(Path.Combine(outDir, "3f_日历_选日.png"));
 
-            f.DebugSetup(0, false);
+            f.DebugSetup(OverlayForm.PAGE_STAT, false);
             f.Location = new System.Drawing.Point(40, 40);
             Pump(600);
             f.ShotTo(Path.Combine(outDir, "0_收起.png"));
@@ -803,7 +888,7 @@ namespace P5ROverlay
             f.DebugForceTheme(System.Drawing.Color.FromArgb(18, 22, 28),
                               System.Drawing.Color.FromArgb(226, 233, 242),
                               System.Drawing.Color.FromArgb(240, 196, 96));
-            f.DebugSetup(4, true);                 // 设置页文字最多，最能看出是否发虚
+            f.DebugSetup(OverlayForm.PAGE_LOG, true);                 // 设置页文字最多，最能看出是否发虚
             f.Location = new System.Drawing.Point(40, 40);
             Pump(900);
 

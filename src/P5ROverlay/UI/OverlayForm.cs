@@ -17,9 +17,10 @@ namespace P5ROverlay
         public const string AppAuthor = "冰寒石英制作";
 
         // ---- 页面
-        private const int PAGE_STAT = 0, PAGE_COOP = 1, PAGE_KEY = 2, PAGE_CAL = 3, PAGE_LOG = 4, PAGE_SET = 5;
-        private const int PageCount = 6;
-        private static readonly string[] TabNames = { "五维", "好感", "关键", "日历", "日志", "设置" };
+        public const int PAGE_STAT = 0, PAGE_COOP = 1, PAGE_KEY = 2, PAGE_DAILY = 3,
+                         PAGE_CAL = 4, PAGE_LOG = 5, PAGE_SET = 6;
+        public const int PageCount = 7;
+        private static readonly string[] TabNames = { "五维", "好感", "关键", "日常", "日历", "日志", "设置" };
 
         // ---- 尺寸
         private static readonly Size DefaultCompact = new Size(300, 56);
@@ -66,6 +67,7 @@ namespace P5ROverlay
         private StatPage _statPage;
         private CoopPage _coopPage;
         private KeyPage _keyPage;
+        private DailyPage _dailyPage;
         private CalendarPage _calPage;
         private RichTextBox _logBox;
         private ScrollHost _logHost;      // 日志也套同一个自绘滚动条，不然一根白条子戳在那儿
@@ -242,6 +244,7 @@ namespace P5ROverlay
             _statPage = new StatPage { Visible = false };
             _coopPage = new CoopPage { Visible = false };
             _keyPage = new KeyPage { Visible = false };
+            _dailyPage = new DailyPage { Visible = false };
             _calPage = new CalendarPage { Visible = false };
 
             _logBox = new RichTextBox
@@ -272,12 +275,13 @@ namespace P5ROverlay
 
             BuildSettingsPanel();
 
-            Controls.AddRange(new Control[] { _statPage, _coopPage, _keyPage, _calPage, _logHost, _settings, _statusLabel, _title, _btnExpand, _btnHide });
+            Controls.AddRange(new Control[] { _statPage, _coopPage, _keyPage, _dailyPage, _calPage, _logHost, _settings, _statusLabel, _title, _btnExpand, _btnHide });
             Controls.AddRange(_tabs);
             _settings.BringToFront();
             _statPage.BringToFront();
             _coopPage.BringToFront();
             _keyPage.BringToFront();
+            _dailyPage.BringToFront();
             _calPage.BringToFront();
             _logHost.BringToFront();
         }
@@ -690,6 +694,7 @@ namespace P5ROverlay
 
             _statPage?.SetTheme(_theme);
             _coopPage?.SetTheme(_theme);
+            _dailyPage?.SetTheme(_theme);
             _calPage?.SetTheme(_theme);
 
             if (_logBox != null)
@@ -844,7 +849,7 @@ namespace P5ROverlay
             if (!_expanded)
             {
                 // 收起态：只有标题一行，别的一概不显示
-                _statPage.Visible = _coopPage.Visible = _keyPage.Visible = _calPage.Visible = _logHost.Visible = _settings.Visible = false;
+                _statPage.Visible = _coopPage.Visible = _keyPage.Visible = _dailyPage.Visible = _calPage.Visible = _logHost.Visible = _settings.Visible = false;
                 _statusLabel.Visible = false;
                 _title.SetBounds(16, 4, Math.Max(60, w - 92), Math.Max(20, h - 8));
                 return;
@@ -860,6 +865,7 @@ namespace P5ROverlay
             _statPage.Bounds = body;
             _coopPage.Bounds = body;
             _keyPage.Bounds = body;
+            _dailyPage.Bounds = body;
             _calPage.Bounds = body;
             _logHost.Bounds = body;
             _logBox.Bounds = new Rectangle(8, 6, Math.Max(60, _logHost.ViewportWidth - 16), Math.Max(40, body.Height - 12));
@@ -867,6 +873,7 @@ namespace P5ROverlay
             _statPage.Visible = _page == PAGE_STAT;
             _coopPage.Visible = _page == PAGE_COOP;
             _keyPage.Visible = _page == PAGE_KEY;
+            _dailyPage.Visible = _page == PAGE_DAILY;
             _calPage.Visible = _page == PAGE_CAL;
             _logHost.Visible = _page == PAGE_LOG;
             _settings.Visible = _page == PAGE_SET;
@@ -1402,6 +1409,7 @@ namespace P5ROverlay
                 case PAGE_STAT: return _statPage;
                 case PAGE_COOP: return _coopPage;
                 case PAGE_KEY: return _keyPage;
+                case PAGE_DAILY: return _dailyPage;
                 case PAGE_CAL: return _calPage;
             }
             return null;
@@ -2297,6 +2305,12 @@ namespace P5ROverlay
             Invalidate(true);
             Application.DoEvents();
         }
+
+        /// <summary>自检：直接打开「日常」页的某个分类（-1 回列表），截图用。</summary>
+        public void DebugDailyOpen(int idx) => _dailyPage.DebugOpen(idx);
+
+        /// <summary>自检：日常页当前状态。</summary>
+        public string DebugDailyState() => _dailyPage.DebugState();
 
         /// <summary>自检：当前是否已经读到真实数据。</summary>
         public bool HasData => _snap != null && _snap.Stats != null && _snap.Stats.Any(v => v > 0);

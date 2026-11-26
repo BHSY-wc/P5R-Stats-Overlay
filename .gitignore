@@ -11,6 +11,7 @@ selftest.txt
 uitest.txt
 readtest.txt
 gatedump.txt
+dailytest.txt
 shots/
 shots_coop/
 shots_nav/

@@ -46,7 +46,7 @@ namespace P5ROverlay
         private float _dayContentH;
         private int _dayLayoutW = -1;
         private int _dayLayoutN = -1;
-        private readonly List<(string Text, bool Night, bool Title)> _dayItems = new List<(string, bool, bool)>();
+        private readonly List<(string Text, bool Night, bool Title, bool Sub)> _dayItems = new List<(string, bool, bool, bool)>();
         private readonly List<float> _dayHeights = new List<float>();
 
         // ---- 游戏内时间
@@ -79,7 +79,7 @@ namespace P5ROverlay
         private float _ovContentH;
         private int _ovLayoutW = -1;
         private int _ovLayoutN = -1;
-        private readonly List<(string Text, bool Night, bool Title)> _ovItems = new List<(string, bool, bool)>();
+        private readonly List<(string Text, bool Night, bool Title, bool Sub)> _ovItems = new List<(string, bool, bool, bool)>();
         private readonly List<float> _ovHeights = new List<float>();
 
         // ---- 日选择（日视图里点日期标题）
@@ -299,16 +299,44 @@ namespace P5ROverlay
             _dayLayoutN = -1;
 
             var plan = CalendarData.Get(_dayDate);
-            if (plan == null) return;
+            if (plan != null)
+            {
+                _dayItems.Add(("白天", false, true, false));
+                int n = 0;
+                foreach (var s in plan.DayItems) if (s.Length > 0) { _dayItems.Add((s, false, false, false)); n++; }
+                if (n == 0) _dayItems.Add(("（这段没有安排）", false, false, false));
+                _dayItems.Add(("夜晚", true, true, false));
+                n = 0;
+                foreach (var s in plan.NightItems) if (s.Length > 0) { _dayItems.Add((s, true, false, false)); n++; }
+                if (n == 0) _dayItems.Add(("（这段没有安排）", true, false, false));
+            }
+            AppendPeriodic(_dayItems, _dayDate);
+        }
 
-            _dayItems.Add(("白天", false, true));
-            int n = 0;
-            foreach (var s in plan.DayItems) if (s.Length > 0) { _dayItems.Add((s, false, false)); n++; }
-            if (n == 0) _dayItems.Add(("（这段没有安排）", false, false));
-            _dayItems.Add(("夜晚", true, true));
-            n = 0;
-            foreach (var s in plan.NightItems) if (s.Length > 0) { _dayItems.Add((s, true, false)); n++; }
-            if (n == 0) _dayItems.Add(("（这段没有安排）", true, false));
+        /// <summary>
+        /// 当天适用的周期性事件（wiki《周期事件一览》）：星期固定的、每月固定的、每天都有的、
+        /// 以及吉祥寺限时兑换。排在日程下面，按 白天 / 晚上 / 全天 三组列。
+        /// </summary>
+        private static void AppendPeriodic(List<(string Text, bool Night, bool Title, bool Sub)> items, DateTime d)
+        {
+            var day = new List<string>();
+            var night = new List<string>();
+            var all = new List<string>();
+            PeriodicData.Collect(d, day, night, all);
+
+            items.Add(("周期性事件", false, true, false));
+            AddSlot(items, "白天", day, false);
+            AddSlot(items, "晚上", night, true);
+            AddSlot(items, "全天", all, false);
+            items.Add((PeriodicData.Note, false, false, false));
+        }
+
+        private static void AddSlot(List<(string Text, bool Night, bool Title, bool Sub)> items,
+                                    string name, List<string> body, bool night)
+        {
+            items.Add((name, night, false, true));
+            if (body.Count == 0) items.Add(("（无）", night, false, false));
+            foreach (var s in body) items.Add((s, night, false, false));
         }
 
         // ================================================================ 交互
@@ -652,15 +680,16 @@ namespace P5ROverlay
 
             if (_ovPlan != null)
             {
-                _ovItems.Add(("白天", false, true));
+                _ovItems.Add(("白天", false, true, false));
                 int n = 0;
-                foreach (var s in _ovPlan.DayItems) if (s.Length > 0) { _ovItems.Add((s, false, false)); n++; }
-                if (n == 0) _ovItems.Add(("（这段没有安排）", false, false));
-                _ovItems.Add(("夜晚", true, true));
+                foreach (var s in _ovPlan.DayItems) if (s.Length > 0) { _ovItems.Add((s, false, false, false)); n++; }
+                if (n == 0) _ovItems.Add(("（这段没有安排）", false, false, false));
+                _ovItems.Add(("夜晚", true, true, false));
                 n = 0;
-                foreach (var s in _ovPlan.NightItems) if (s.Length > 0) { _ovItems.Add((s, true, false)); n++; }
-                if (n == 0) _ovItems.Add(("（这段没有安排）", true, false));
+                foreach (var s in _ovPlan.NightItems) if (s.Length > 0) { _ovItems.Add((s, true, false, false)); n++; }
+                if (n == 0) _ovItems.Add(("（这段没有安排）", true, false, false));
             }
+            AppendPeriodic(_ovItems, d);
             Invalidate();
         }
 
@@ -1067,6 +1096,7 @@ namespace P5ROverlay
             foreach (var it in _dayItems)
             {
                 if (it.Title) { _dayHeights.Add(DayHeadH); continue; }
+                if (it.Sub) { _dayHeights.Add(32f); continue; }
                 var sz = g.MeasureString(it.Text, fBody, (int)Math.Max(40, w - 12), StringFormat.GenericTypographic);
                 _dayHeights.Add(Math.Max(DayBody + 10f, sz.Height + 8f));
             }
@@ -1107,6 +1137,21 @@ namespace P5ROverlay
                         TextRenderer.DrawText(g, it.Text, fHead,
                             new Rectangle((int)bar.X + 18, (int)bar.Y, (int)bar.Width - 24, (int)bar.Height),
                             it.Night ? Color.FromArgb(176, 208, 236) : Theme.Blend(T.Text, T.Bg, 0.08),
+                            TextFormatFlags.Left | TextFormatFlags.VerticalCenter |
+                            TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+                    }
+                    else if (it.Sub)
+                    {
+                        // 周期性事件里的小节名（白天 / 晚上 / 全天）
+                        using var fs = P5R.F(15f, FontStyle.Bold);
+                        var sc = it.Night ? Color.FromArgb(150, 190, 226)
+                                          : Theme.Blend(T.Accent, P5R.Paper, 0.30);
+                        // 淡色斜切条当底：三段小标题一眼能分开，又不抢「白天 / 夜晚」大标题的风头
+                        var bar = new RectangleF(list.X + 8, y + 3, list.Width - 16, 25);
+                        P5R.Slab(g, bar, Color.FromArgb(it.Night ? 38 : 42, sc), Color.FromArgb(110, sc));
+                        P5R.Slab(g, new RectangleF(bar.X + 7, bar.Y + 6, 3, bar.Height - 12), sc);
+                        TextRenderer.DrawText(g, it.Text, fs,
+                            new Rectangle((int)bar.X + 17, (int)bar.Y, (int)bar.Width - 24, (int)bar.Height), sc,
                             TextFormatFlags.Left | TextFormatFlags.VerticalCenter |
                             TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
                     }
@@ -1169,6 +1214,7 @@ namespace P5ROverlay
             foreach (var it in _ovItems)
             {
                 if (it.Title) { _ovHeights.Add(PopTitleH + 8f); continue; }
+                if (it.Sub) { _ovHeights.Add(40f); continue; }
                 float h;
                 if (it.Text.Length == 0) h = PopBody + 6f;
                 else
@@ -1273,6 +1319,19 @@ namespace P5ROverlay
                         TextRenderer.DrawText(g, it.Text, fTitle,
                             new Rectangle((int)bar.X + 18, (int)bar.Y, (int)bar.Width - 22, (int)bar.Height),
                             it.Night ? Color.FromArgb(176, 208, 236) : Theme.Blend(T.Text, T.Bg, 0.08),
+                            TextFormatFlags.Left | TextFormatFlags.VerticalCenter |
+                            TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+                    }
+                    else if (it.Sub)
+                    {
+                        using var fs = P5R.F(18.5f, FontStyle.Bold);
+                        var sc = it.Night ? Color.FromArgb(150, 190, 226)
+                                          : Theme.Blend(T.Accent, P5R.Paper, 0.30);
+                        var bar = new RectangleF(list.X + 14, y + 4, list.Width - 28, 32);
+                        P5R.Slab(g, bar, Color.FromArgb(it.Night ? 38 : 42, sc), Color.FromArgb(110, sc));
+                        P5R.Slab(g, new RectangleF(bar.X + 9, bar.Y + 8, 4, bar.Height - 16), sc);
+                        TextRenderer.DrawText(g, it.Text, fs,
+                            new Rectangle((int)bar.X + 21, (int)bar.Y, (int)bar.Width - 30, (int)bar.Height), sc,
                             TextFormatFlags.Left | TextFormatFlags.VerticalCenter |
                             TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
                     }
