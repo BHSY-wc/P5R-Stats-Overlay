@@ -526,8 +526,9 @@ namespace P5ROverlay
         }
 
         /// <summary>
-        /// 「卡」判定自检：不开窗口，把每个角色每一档的「需求 / 下次活动最多能拿」打印一遍，
-        /// 挂「卡」的档位一眼能数出来。
+        /// 「卡」判定自检：不开窗口，逐档打印「本级门槛 / 上一档活动最多能拿」，
+        /// 挂「卡」的档位一眼能数出来。口径：把你带到这一级的那次活动（rank-1 → rank）拿满，
+        /// 仍够不到这一级开下一次活动的门槛。
         /// </summary>
         private static void RunGateDump(string dir)
         {
@@ -538,15 +539,16 @@ namespace P5ROverlay
                 int cid = kv.Key;
                 for (int r = 1; r <= 9; r++)
                 {
-                    int max = CoopGate.NextMax(cid, r);
-                    if (max <= 0) { sb.AppendLine($"{cid}\t{kv.Value.Name}\tR{r}\t需求={NeedText(cid, r)}\t最多=?"); continue; }
-                    known++;
-                    bool stuck = CoopGate.Stuck(cid, r, 0, GameTables.Requirement(cid, r).Need);
+                    int prev = CoopGate.NextMax(cid, r - 1);   // r = 1 时必然是 0
+                    var need = GameTables.Requirement(cid, r);
+                    bool stuck = CoopGate.Stuck(cid, r, need.Need);
+                    if (prev > 0 && need.Need.HasValue) known++;
                     if (stuck) stuckCount++;
-                    sb.AppendLine($"{cid}\t{kv.Value.Name}\tR{r}\t需求={NeedText(cid, r)}\t最多={max}\t{(stuck ? "卡" : "")}");
+                    sb.AppendLine($"{cid}\t{kv.Value.Name}\tR{r}\t门槛={NeedText(cid, r)}\t" +
+                                  $"上一档最多={(prev > 0 ? prev.ToString() : "?")}\t{(stuck ? "卡" : "")}");
                 }
             }
-            sb.AppendLine($"有数据的档位 {known} 个，其中挂「卡」{stuckCount} 个");
+            sb.AppendLine($"可比档位 {known} 个，其中挂「卡」{stuckCount} 个");
             string path = Path.Combine(dir, "gatedump.txt");
             try { File.WriteAllText(path, sb.ToString(), new System.Text.UTF8Encoding(false)); } catch { }
             Console.WriteLine(sb.ToString());

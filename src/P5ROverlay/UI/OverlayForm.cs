@@ -2076,7 +2076,7 @@ namespace P5ROverlay
                 {
                     Id = c.Id, Name = info.Name, Arcana = info.Arcana,
                     Rank = c.Rank, Points = c.Points, Need = need.Need,
-                    Card = CoopGate.Stuck(c.Id, c.Rank, c.Points, need.Need),
+                    Card = CoopGate.Stuck(c.Id, c.Rank, need.Need),
                 };
                 if (c.Rank >= 10) { r.State = "已满级"; maxed.Add(r); }
                 else if (!need.Need.HasValue)
@@ -2363,13 +2363,14 @@ namespace P5ROverlay
             snap.TimeZone = 5;
             int[,] demo =
             {
-                { 14, 8, 0 },    // 武见妙  需求 42 / 这次最多 29
-                { 7, 6, 0 },     // 高卷杏  需求 55 / 这次最多 21
-                { 6, 2, 0 },     // 惣治郎  需求 30 / 这次最多 21
-                { 13, 5, 0 },    // 岩井    需求 40 / 这次最多 37
-                { 35, 8, 0 },    // 丸喜    需求 30 / 这次最多 15
-                { 10, 5, 20 },   // 双叶：正常积累，不卡
-                { 18, 8, 29 },   // 一二三：已经可以升
+                { 6, 3, 0 },     // 惣治郎 R3  门槛 40 / 上一档最多 33  → 卡
+                { 7, 5, 0 },     // 高卷杏 R5  门槛 35 / 上一档最多 33  → 卡
+                { 13, 5, 0 },    // 岩井   R5  门槛 40 / 上一档最多 37  → 卡
+                { 14, 9, 0 },    // 武见妙 R9  门槛 36 / 上一档最多 29  → 卡
+                { 18, 8, 0 },    // 一二三 R8  门槛 30 / 上一档最多 21  → 卡
+                { 35, 8, 0 },    // 丸喜   R8  门槛 30 / 上一档最多 104 → 不卡
+                { 10, 5, 20 },   // 双叶   R5  正常积累，不卡
+                { 3, 8, 29 },    // 真     R8  已经可以升，不卡
             };
             for (int i = 0; i < demo.GetLength(0); i++)
                 snap.Coops.Add(new CoopEntry { Id = demo[i, 0], Rank = demo[i, 1], Points = demo[i, 2] });
