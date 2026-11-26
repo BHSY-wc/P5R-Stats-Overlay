@@ -2307,7 +2307,7 @@ namespace P5ROverlay
         }
 
         /// <summary>自检：直接打开「日常」页的某个分类（-1 回列表），截图用。</summary>
-        public void DebugDailyOpen(int idx) => _dailyPage.DebugOpen(idx);
+        public void DebugDailyOpen(int idx, int scroll = 0) => _dailyPage.DebugOpen(idx, scroll);
 
         /// <summary>自检：日常页当前状态。</summary>
         public string DebugDailyState() => _dailyPage.DebugState();

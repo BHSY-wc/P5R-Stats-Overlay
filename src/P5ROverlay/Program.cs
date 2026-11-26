@@ -541,7 +541,13 @@ namespace P5ROverlay
             var sb = new System.Text.StringBuilder();
             sb.AppendLine("=== 日常页自检 ===");
             foreach (var t in DailyData.All)
-                sb.AppendLine($"  {t.Name,-6} {t.Lines.Length,4} 行  来源 {t.Source}");
+            {
+                int secs = 0, tabs = 0;
+                foreach (var c in t.Chapters)
+                    foreach (var s in c.Secs) { secs++; tabs += s.Tables.Length; }
+                sb.AppendLine($"  {t.Name,-6} 章节 {t.Chapters.Length,2} 小节 {secs,2} 表 {tabs,2} " +
+                              $"数据行 {DailyData.CountRows(t),3}  来源 {t.Source}");
+            }
 
             var f = new OverlayForm();
             f.Location = new System.Drawing.Point(40, 40);
@@ -703,14 +709,29 @@ namespace P5ROverlay
             Pump(400);
             f.ShotTo(Path.Combine(outDir, "5c_设置_最小宽度.png"));
 
-            // 日常页：点进「书籍」和「以物易物」看详情排版（长条目 + 灰字明细）
+            // 日常页：七个分类各截一张，确认表格排版（列宽 / 折行 / 分组带）
             f.DebugSetup(OverlayForm.PAGE_DAILY, true);
             f.DebugDailyOpen(0);
             Pump(400);
             f.ShotTo(Path.Combine(outDir, "2q_日常_书籍.png"));
+            f.DebugDailyOpen(1);
+            Pump(300);
+            f.ShotTo(Path.Combine(outDir, "2v_日常_游戏.png"));
+            f.DebugDailyOpen(2);
+            Pump(300);
+            f.ShotTo(Path.Combine(outDir, "2w_日常_DVD.png"));
             f.DebugDailyOpen(3);
-            Pump(400);
+            Pump(300);
             f.ShotTo(Path.Combine(outDir, "2r_日常_以物易物.png"));
+            f.DebugDailyOpen(4);
+            Pump(300);
+            f.ShotTo(Path.Combine(outDir, "2x_日常_限定商品.png"));
+            f.DebugDailyOpen(4, 420);                  // 往下滚，看 春/夏/怪盗团人气时 分组带
+            Pump(300);
+            f.ShotTo(Path.Combine(outDir, "2x2_日常_限定商品_春.png"));
+            f.DebugDailyOpen(5);
+            Pump(300);
+            f.ShotTo(Path.Combine(outDir, "2y_日常_填字游戏.png"));
             f.DebugDailyOpen(6);
             Pump(300);
             f.ShotTo(Path.Combine(outDir, "2u_日常_锻炼.png"));
@@ -730,6 +751,11 @@ namespace P5ROverlay
             f.Size = new System.Drawing.Size(432, 520);
             Pump(400);
             f.ShotTo(Path.Combine(outDir, "2s_日常_最小宽度.png"));
+            f.DebugDailyOpen(3);                       // 最宽的六列表格，最小宽度下也得能看
+            Pump(400);
+            f.ShotTo(Path.Combine(outDir, "2s2_日常_以物易物_最小宽度.png"));
+            f.DebugDailyOpen(-1);
+            Pump(200);
             f.Size = new System.Drawing.Size(600, 660);
             Pump(300);
 
