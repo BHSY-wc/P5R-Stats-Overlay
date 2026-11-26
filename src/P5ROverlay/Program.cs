@@ -92,6 +92,13 @@ namespace P5ROverlay
                 return;
             }
 
+            // 「卡」自检：把需求表和 wiki 的最大获得量挨个对一遍，列出会挂「卡」的档位
+            if (args.Any(a => a.Equals("--gatedump", StringComparison.OrdinalIgnoreCase)))
+            {
+                RunGateDump(AppContext.BaseDirectory);
+                return;
+            }
+
             if (args.Any(a => a.Equals("--grab", StringComparison.OrdinalIgnoreCase)))
             {
                 RunGrab(AppContext.BaseDirectory);
@@ -273,6 +280,7 @@ namespace P5ROverlay
                 (9,  "明智吾郎", 10),
                 (10, "佐仓双叶", 10),
                 (14, "武见妙",   10),
+                (17, "织田信也", 10),
                 (18, "东乡一二三", 10),
                 (21, "新岛冴",   10),
                 (33, "芳泽霞",   10),
@@ -517,6 +525,40 @@ namespace P5ROverlay
             f.Close();
         }
 
+        /// <summary>
+        /// 「卡」判定自检：不开窗口，把每个角色每一档的「需求 / 下次活动最多能拿」打印一遍，
+        /// 挂「卡」的档位一眼能数出来。
+        /// </summary>
+        private static void RunGateDump(string dir)
+        {
+            var sb = new System.Text.StringBuilder();
+            int stuckCount = 0, known = 0;
+            foreach (var kv in GameTables.Coops)
+            {
+                int cid = kv.Key;
+                for (int r = 1; r <= 9; r++)
+                {
+                    int max = CoopGate.NextMax(cid, r);
+                    if (max <= 0) { sb.AppendLine($"{cid}\t{kv.Value.Name}\tR{r}\t需求={NeedText(cid, r)}\t最多=?"); continue; }
+                    known++;
+                    bool stuck = CoopGate.Stuck(cid, r, 0, GameTables.Requirement(cid, r).Need);
+                    if (stuck) stuckCount++;
+                    sb.AppendLine($"{cid}\t{kv.Value.Name}\tR{r}\t需求={NeedText(cid, r)}\t最多={max}\t{(stuck ? "卡" : "")}");
+                }
+            }
+            sb.AppendLine($"有数据的档位 {known} 个，其中挂「卡」{stuckCount} 个");
+            string path = Path.Combine(dir, "gatedump.txt");
+            try { File.WriteAllText(path, sb.ToString(), new System.Text.UTF8Encoding(false)); } catch { }
+            Console.WriteLine(sb.ToString());
+        }
+
+        private static string NeedText(int cid, int rank)
+        {
+            var need = GameTables.Requirement(cid, rank);
+            if (need.Need.HasValue) return need.Need.Value.ToString();
+            return string.IsNullOrEmpty(need.Extra) ? "-" : need.Extra;
+        }
+
         private static void RunShot(string dir)
         {
             string outDir = Path.Combine(dir, "shots");
@@ -562,6 +604,25 @@ namespace P5ROverlay
             Console.WriteLine("[selftest] 上移后 " + f.DebugNavState());
             Pump(400);
             f.ShotTo(Path.Combine(outDir, "2m_好感_上移到底.png"));
+
+            // 「卡」徽章：下一次怎么选都升不了级的角色，右下角红牌要看得清、又不压进度条
+            f.DebugStopWorker();               // 停掉 5s 扫描，否则演示数据下一拍就被真存档刷掉
+            f.DebugCardDemo();
+            f.DebugSetup(1, true);
+            f.DebugCoopPageScroll(0);
+            Pump(500);
+            f.ShotTo(Path.Combine(outDir, "2n_好感_卡.png"));
+
+            // 最窄窗口：右侧要同时塞下 0/42、进度条、「卡」，最容易叠在一起
+            f.Size = new System.Drawing.Size(432, 660);
+            Pump(400);
+            f.DebugCoopPageScroll(0);
+            Pump(200);
+            f.ShotTo(Path.Combine(outDir, "2o_好感_卡_最小宽度.png"));
+            f.Size = new System.Drawing.Size(600, 660);
+            Pump(300);
+            f.DebugDemoData();                 // 后面的日历/日志只认演示数据，换回来
+            Pump(300);
 
             // 日志超出一屏：自绘滚动条应出现在右侧，并且已经滚到底
             f.DebugSetup(4, true);

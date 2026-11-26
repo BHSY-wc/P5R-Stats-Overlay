@@ -10,6 +10,7 @@ p5r_overlay.log
 selftest.txt
 uitest.txt
 readtest.txt
+gatedump.txt
 shots/
 shots_coop/
 shots_nav/

@@ -2076,6 +2076,7 @@ namespace P5ROverlay
                 {
                     Id = c.Id, Name = info.Name, Arcana = info.Arcana,
                     Rank = c.Rank, Points = c.Points, Need = need.Need,
+                    Card = CoopGate.Stuck(c.Id, c.Rank, c.Points, need.Need),
                 };
                 if (c.Rank >= 10) { r.State = "已满级"; maxed.Add(r); }
                 else if (!need.Need.HasValue)
@@ -2342,6 +2343,33 @@ namespace P5ROverlay
                 { 1, 5, 30 }, { 2, 5, 30 }, { 3, 5, 22 },   // 可升
                 { 4, 5, 21 }, { 5, 3, 15 },                 // 继续积累
                 { 6, 4, 0 }, { 7, 4, 0 }, { 8, 3, 0 }, { 9, 3, 0 }, { 10, 1, 0 }, { 11, 1, 0 },
+            };
+            for (int i = 0; i < demo.GetLength(0); i++)
+                snap.Coops.Add(new CoopEntry { Id = demo[i, 0], Rank = demo[i, 1], Points = demo[i, 2] });
+            ApplySnapshot(snap);
+            LayoutControls();
+            Application.DoEvents();
+        }
+
+        /// <summary>
+        /// 自检：「卡」徽章。只放几个下一次怎么选都升不了级的角色，
+        /// 再留两个对照（一个正常积累、一个已经可升级），截图核对右键位置有没有压到进度条。
+        /// </summary>
+        public void DebugCardDemo()
+        {
+            var snap = new Snapshot { Live = false, SaveSlot = "（演示数据 · 「卡」徽章自检）" };
+            snap.Stats = new short[] { 90, 41, 41, 43, 33 };
+            snap.GameDayIdx = 81;
+            snap.TimeZone = 5;
+            int[,] demo =
+            {
+                { 14, 8, 0 },    // 武见妙  需求 42 / 这次最多 29
+                { 7, 6, 0 },     // 高卷杏  需求 55 / 这次最多 21
+                { 6, 2, 0 },     // 惣治郎  需求 30 / 这次最多 21
+                { 13, 5, 0 },    // 岩井    需求 40 / 这次最多 37
+                { 35, 8, 0 },    // 丸喜    需求 30 / 这次最多 15
+                { 10, 5, 20 },   // 双叶：正常积累，不卡
+                { 18, 8, 29 },   // 一二三：已经可以升
             };
             for (int i = 0; i < demo.GetLength(0); i++)
                 snap.Coops.Add(new CoopEntry { Id = demo[i, 0], Rank = demo[i, 1], Points = demo[i, 2] });

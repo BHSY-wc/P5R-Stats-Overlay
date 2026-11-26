@@ -818,6 +818,8 @@ namespace P5ROverlay
         public int Id, Rank, Points;
         public string Name = "", Arcana = "", State = "";
         public int? Need;
+        /// <summary>下一次活动全程最优也升不了级（哪怕带上同塔罗面具）—— 行右下角挂个「卡」。</summary>
+        public bool Card;
     }
 
     public sealed class CoopPage : PageBase
@@ -1293,8 +1295,17 @@ namespace P5ROverlay
 
             // 「还差 N」已经挪到上面的 R 链条里了，这里不再重复；其余状态照旧
             bool showState = !string.IsNullOrEmpty(r.State) && !r.State.StartsWith("还差");
+
+            // 「卡」：下一次活动全程最优、带着同塔罗面具也升不了级。压在行的右下角，
+            // 占掉右侧一小段，进度条和状态字都给它让位，免得两样东西叠在一起。
+            bool hasCard = !max && r.Card;
+            var cardBox = hasCard
+                ? new RectangleF(block.Right - 10 - 28, block.Bottom - 23, 28, 18)
+                : RectangleF.Empty;
+            float reserved = (showState ? 120f : 10f) + (hasCard ? 37f : 0f);
+
             var bar = new RectangleF(innerX, block.Bottom - 11,
-                                     Math.Max(40f, showState ? rowW - 120 : rowW - 10), 6);
+                                     Math.Max(40f, rowW - reserved), 6);
             DrawBar(g, bar, shown, barFill,
                     max ? Color.FromArgb(95, MaxHot) : Color.FromArgb(190, P5R.Ink),
                     growDelta > 0 ? growFrom : -1, GrowTint);
@@ -1304,15 +1315,27 @@ namespace P5ROverlay
 
             if (showState)
             {
+                float stateLeft = bar.Right + 8;
+                float stateRight = hasCard ? cardBox.X - 6 : block.Right - 18;
+
                 // 「已满级」落在金底上：原来的半透明灰看不清，改深褐加粗，字号也提半号
                 using var f = P5R.F(max ? 11.5f : 11f,
                                     max || ready ? FontStyle.Bold : FontStyle.Regular);
                 TextRenderer.DrawText(g, r.State, f,
-                    new Rectangle((int)bar.Right + 8, (int)bar.Y - 8, Math.Max(30, (int)(block.Right - bar.Right - 18)), 20),
+                    new Rectangle((int)stateLeft, (int)bar.Y - 8, Math.Max(30, (int)(stateRight - stateLeft)), 20),
                     max ? MaxInk
                         : (ready ? Color.FromArgb(200, ReadyGlow) : Theme.Blend(T.Text, T.Bg, 0.40)),
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding |
                     TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+            }
+
+            if (hasCard)
+            {
+                P5R.Slab(g, cardBox, Color.FromArgb(236, P5R.Red), Color.FromArgb(210, P5R.RedHot));
+                using var f = P5R.F(11f, FontStyle.Bold);
+                TextRenderer.DrawText(g, "卡", f, Rectangle.Round(cardBox), P5R.Paper,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
+                    TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
             }
         }
     }
