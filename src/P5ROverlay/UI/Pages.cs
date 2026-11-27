@@ -1302,7 +1302,8 @@ namespace P5ROverlay
             var cardBox = hasCard
                 ? new RectangleF(block.Right - 10 - 28, block.Bottom - 23, 28, 18)
                 : RectangleF.Empty;
-            float reserved = (showState ? 120f : 10f) + (hasCard ? 37f : 0f);
+            // 状态字区放 150（原 120）：像明智 6→7 那种「CP55·知识4级·卢布朗集合」的长条件要能看全
+            float reserved = (showState ? 165f : 10f) + (hasCard ? 37f : 0f);
 
             var bar = new RectangleF(innerX, block.Bottom - 11,
                                      Math.Max(40f, rowW - reserved), 6);
