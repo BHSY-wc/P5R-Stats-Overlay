@@ -740,8 +740,11 @@ namespace P5ROverlay
             f.ShotTo(Path.Combine(outDir, "2u_日常_锻炼.png"));
             f.DebugDailyOpen(7);
             Pump(300);
+            f.ShotTo(Path.Combine(outDir, "2z_日常_印象空间解锁.png"));
+            f.DebugDailyOpen(8);
+            Pump(300);
             f.ShotTo(Path.Combine(outDir, "2m_日常_印象空间支线.png"));
-            f.DebugDailyOpen(7, 560);                  // 往下滚：看分级 / 多行触发条件 / 认知者们之路
+            f.DebugDailyOpen(8, 560);                  // 往下滚：看分级 / 多行触发条件 / 认知者们之路
             Pump(300);
             f.ShotTo(Path.Combine(outDir, "2m2_日常_印象空间支线_下半.png"));
 
@@ -763,9 +766,12 @@ namespace P5ROverlay
             f.DebugDailyOpen(3);                       // 最宽的六列表格，最小宽度下也得能看
             Pump(400);
             f.ShotTo(Path.Combine(outDir, "2s2_日常_以物易物_最小宽度.png"));
-            f.DebugDailyOpen(7);                       // 五列 + 长触发条件，最小宽度最吃紧
+            f.DebugDailyOpen(8);                       // 五列 + 长触发条件，最小宽度最吃紧
             Pump(400);
             f.ShotTo(Path.Combine(outDir, "2s3_日常_印象空间支线_最小宽度.png"));
+            f.DebugDailyOpen(7);                       // 七列表格，最小宽度最挤
+            Pump(400);
+            f.ShotTo(Path.Combine(outDir, "2s4_日常_印象空间解锁_最小宽度.png"));
             f.DebugDailyOpen(-1);
             Pump(200);
             f.Size = new System.Drawing.Size(600, 660);

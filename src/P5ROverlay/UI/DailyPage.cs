@@ -26,8 +26,11 @@ namespace P5ROverlay
         private const float FCell = 10.5f; // 表体字号
         private const float FHead = 10.5f;
 
+        // PreserveGraphicsClipping：TextRenderer 走 GDI，不加这个标志就不会被 g.SetClip 裁住，
+        // 滚动时文字会跑到「‹ 返回」条上面去
         private const TextFormatFlags Wrap = TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix
-                                           | TextFormatFlags.NoPadding | TextFormatFlags.Left;
+                                           | TextFormatFlags.NoPadding | TextFormatFlags.Left
+                                           | TextFormatFlags.PreserveGraphicsClipping;
 
         private int _sel;                  // 列表态选中的分类
         private int _open = -1;            // -1 = 列表态，否则是分类下标
@@ -189,8 +192,17 @@ namespace P5ROverlay
         }
 
         // ============================================================ 量文字
+        // 单元格里可以用 «» 包住要强调的词（同伴名），排版按去标记后的宽度算，绘制时换成强调色
+        private const char MkA = '«', MkB = '»';
+
+        private static string NoMark(string s)
+        {
+            return s == null || s.IndexOf(MkA) < 0 ? s : s.Replace(MkA.ToString(), "").Replace(MkB.ToString(), "");
+        }
+
         private static float LineH(string s, Font f, float w)
         {
+            s = NoMark(s);
             if (string.IsNullOrEmpty(s)) return f.Height;
             float h = 0;
             int wi = Math.Max(8, (int)w);
@@ -202,6 +214,7 @@ namespace P5ROverlay
 
         private static float NatW(string s, Font f)
         {
+            s = NoMark(s);
             if (string.IsNullOrEmpty(s)) return 0;
             float w = 0;
             foreach (var part in s.Split('\n'))
@@ -211,9 +224,10 @@ namespace P5ROverlay
             return w;
         }
 
-        private static void DrawWrapped(Graphics g, string s, Font f, RectangleF r, Color c, bool right = false)
+        private void DrawWrapped(Graphics g, string s, Font f, RectangleF r, Color c, bool right = false)
         {
             if (string.IsNullOrEmpty(s)) return;
+            if (s.IndexOf(MkA) >= 0) { DrawMarked(g, s, f, r, c); return; }
             float y = r.Y;
             int w = Math.Max(8, (int)r.Width);
             var fl = right ? (Wrap | TextFormatFlags.Right) : Wrap;
@@ -224,6 +238,71 @@ namespace P5ROverlay
                 TextRenderer.DrawText(g, part, f,
                     new Rectangle((int)r.X, (int)y, w, sz.Height + 3), c, fl);
                 y += sz.Height;
+            }
+        }
+
+        /// <summary>
+        /// 带 «强调» 标记的单元格：逐字画，标记内的字用强调色。
+        /// 标记段整体换行（「三岛」不会被拆到两行），中文等宽，逐字量的宽度和整段排版几乎一致。
+        /// </summary>
+        private static readonly Dictionary<(char, float), float> _charW = new Dictionary<(char, float), float>();
+
+        private static float CharW(char c, Font f)
+        {
+            var k = (c, f.Size);
+            if (_charW.TryGetValue(k, out float v)) return v;
+            v = TextRenderer.MeasureText(c.ToString(), f, new Size(4096, 4096),
+                TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
+            _charW[k] = v;
+            return v;
+        }
+
+        private void DrawMarked(Graphics g, string s, Font f, RectangleF r, Color baseC)
+        {
+            var hlC = Theme.Blend(T.Accent, Color.White, 0.20f);
+            float lineH = f.Height;
+            float maxW = Math.Max(8f, r.Width);
+            float rightX = r.X + maxW;
+            float x = r.X, y = r.Y;
+            int i = 0, n = s.Length;
+
+            while (i < n)
+            {
+                char ch = s[i];
+                if (ch == '\n') { x = r.X; y += lineH; i++; continue; }
+
+                // 一个 token：«…» 整段算一个，其余按单字
+                bool hl = false;
+                int len = 1;
+                if (ch == MkA)
+                {
+                    int e = s.IndexOf(MkB, i + 1);
+                    if (e < 0) e = n;
+                    len = e - i - 1;
+                    i++;                    // 跳过 «
+                    hl = true;
+                    if (len <= 0) continue;
+                }
+
+                float sum = 0;
+                for (int k = 0; k < len; k++) sum += CharW(s[i + k], f);
+
+                // 整段放不下就整段换行（比逐字拆更好看）
+                if (x + sum > rightX && x > r.X) { x = r.X; y += lineH; }
+
+                for (int k = 0; k < len; k++)
+                {
+                    char c2 = s[i + k];
+                    float cw = CharW(c2, f);
+                    if (x + cw > rightX && x > r.X) { x = r.X; y += lineH; }
+                    if (c2 != ' ')
+                        TextRenderer.DrawText(g, c2.ToString(), f,
+                            new Point((int)Math.Round(x), (int)Math.Round(y)),
+                            hl ? hlC : baseC, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix
+                                              | TextFormatFlags.PreserveGraphicsClipping);
+                    x += cw;
+                }
+                i += len;
             }
         }
 
