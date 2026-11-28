@@ -459,10 +459,19 @@ namespace P5ROverlay
 
             float w = Width - PadX * 2;
             float y = TopH + 6;
-            _btns = new RectangleF[DailyData.All.Length];
-            for (int i = 0; i < DailyData.All.Length; i++)
+            int cnt = DailyData.All.Length;
+            // 项目变多 / 面板压低时自动压按钮高度，别把最后一项挤到窗外
+            float avail = Height - y - 6;
+            float gap = BtnGap, btnH = BtnH;
+            if (cnt * btnH + (cnt - 1) * gap > avail)
             {
-                var r = new RectangleF(PadX, y, w, BtnH);
+                gap = 4f;
+                btnH = Math.Max(28f, (avail - (cnt - 1) * gap) / Math.Max(1, cnt));
+            }
+            _btns = new RectangleF[cnt];
+            for (int i = 0; i < cnt; i++)
+            {
+                var r = new RectangleF(PadX, y, w, btnH);
                 _btns[i] = r;
                 bool on = i == _sel;
 
@@ -480,9 +489,9 @@ namespace P5ROverlay
                         TextFormatFlags.Left | TextFormatFlags.VerticalCenter |
                         TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
 
-                int n = DailyData.CountRows(DailyData.All[i]);
+                int rows = DailyData.CountRows(DailyData.All[i]);
                 using (var f = P5R.F(10.5f))
-                    TextRenderer.DrawText(g, n + " 条", f,
+                    TextRenderer.DrawText(g, rows + " 条", f,
                         new Rectangle((int)r.Right - 88, (int)r.Y, 62, (int)r.Height),
                         on ? Theme.Blend(T.Text, T.Bg, 0.18) : Theme.Blend(T.Text, T.Bg, 0.55),
                         TextFormatFlags.Right | TextFormatFlags.VerticalCenter |
@@ -495,7 +504,7 @@ namespace P5ROverlay
                         TextFormatFlags.Right | TextFormatFlags.VerticalCenter |
                         TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
 
-                y += BtnH + BtnGap;
+                y += btnH + gap;
             }
 
             if (_btns.Length > 0)
